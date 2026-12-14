@@ -24,5 +24,3 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501", "SIM105"]
 
-[tool.ruff.lint.per-file-ignores]
-"app/main.py" = ["E402"]

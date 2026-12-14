@@ -1,44 +1,36 @@
 #!/usr/bin/env bash
-# Creates the pinned build toolchain: a venv with buildozer and a p4a checkout.
+# Verifies/prepares the Gradle + Android SDK + JDK + Python 3.11 toolchain.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-P4A_TAG="v2024.01.21"
-
-# buildozer 1.5.0 needs urllib.request.FancyURLopener (removed in Python 3.14)
-# and p4a v2024.01.21 supports host Python 3.7-3.11 only.
-HOST_PYTHON=""
-for candidate in python3.11 python3.10; do
-    if command -v "$candidate" >/dev/null 2>&1; then
-        HOST_PYTHON="$candidate"
-        break
+# On an explicit ANDROID_HOME without platform 36, try the SDK manager first.
+if [ -n "${ANDROID_HOME:-}" ] && [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]; then
+    SDKMANAGER="$(find "$ANDROID_HOME" -path '*/cmdline-tools/*/bin/sdkmanager' 2>/dev/null | sort -V | tail -1)"
+    if [ -n "$SDKMANAGER" ]; then
+        echo "Installing Android platform 36 and build-tools 36.0.0..."
+        yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+        "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
     fi
-done
-[ -n "$HOST_PYTHON" ] || {
-    echo "error: falta python3.11 o python3.10 (el python3 del sistema no sirve para buildozer 1.5.0)" >&2
-    exit 1
-}
-
-if [ -x .build-venv/bin/buildozer ]; then
-    .build-venv/bin/buildozer --version >/dev/null 2>&1 || {
-        echo "aviso: .build-venv no funciona con este Python; lo recreo" >&2
-        rm -rf .build-venv
-    }
 fi
 
-if [ ! -x .build-venv/bin/buildozer ]; then
-    rm -rf .build-venv
-    "$HOST_PYTHON" -m venv .build-venv
-    .build-venv/bin/pip install -q -U pip wheel setuptools "cython<3" buildozer==1.5.0
+# shellcheck disable=SC1091
+source "$ROOT/scripts/android-env.sh"
+
+GRADLE_DIST="${GRADLE_USER_HOME:-$HOME/.gradle}/wrapper/dists/gradle-9.4.1-bin"
+if ! ls "$GRADLE_DIST"/*/gradle-9.4.1/bin/gradle >/dev/null 2>&1; then
+    echo "Gradle wrapper will download Gradle 9.4.1 on first build."
 fi
 
-if [ ! -d .p4a ]; then
-    git clone -q --depth 1 --branch "$P4A_TAG" https://github.com/kivy/python-for-android.git .p4a
+echo "python3.11: $PYTHON311_BIN ($("$PYTHON311_BIN" --version 2>&1))"
+echo "JAVA_HOME: $JAVA_HOME ($("$JAVA_HOME/bin/java" -version 2>&1 | head -1))"
+echo "ANDROID_HOME: $ANDROID_HOME (platform 36, build-tools 36.0.0)"
+if [ -n "${ANDROID_NDK_HOME:-}" ]; then
+    echo "NDK: $ANDROID_NDK_HOME"
+else
+    echo "NDK: not required for prebuilt Chaquopy wheels; not found in SDK"
 fi
-
-echo "buildozer: $(.build-venv/bin/buildozer --version)"
-echo "p4a: $(git -C .p4a describe --tags --always)"
-echo "siguiente: scripts/build-apk.sh (la primera vez descarga SDK/NDK)"
+echo "wrapper: Gradle 9.4.1, Android Gradle Plugin 9.1.0, Kotlin 2.4.21, Chaquopy 17.0.0"
+echo "next: scripts/build-apk.sh"

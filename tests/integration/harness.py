@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-APP = ROOT / "app"
+APP = ROOT / "python"
 TOOL = ROOT / "tools" / "headless_engine.py"
 ENV = dict(os.environ, PYTHONPATH=str(APP))
 

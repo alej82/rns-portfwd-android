@@ -1,0 +1,16 @@
+[INFO] server ready: 95229629d9c803ba289eae3fd17e1088 (4 services, listing enabled)
+[2026-12-14 12:56:49] [Error]    Could not load known destinations from shared instance database, continuing with an empty table. The contained exception was: unable to open database file
+destination: 95229629d9c803ba289eae3fd17e1088
+services: echo, uecho, web, upub
+[DEBUG] link established from 20935133e442ad4bd2b084d66c90a187
+[INFO] link closed
+[DEBUG] link established from a242c72310dd5307b03d227c8e48d9fe
+[INFO] stream echo/1 opened
+[INFO] stream echo/1 closed: both directions closed (10 bytes in, 10 bytes out, 0.1s)
+[INFO] link closed
+[DEBUG] link established from f9f49ffad0deb8fda41377fa2d8725aa
+[INFO] stream echo/1 opened
+[INFO] stream echo/1 closed: both directions closed (4 bytes in, 4 bytes out, 0.1s)
+[INFO] stream echo/2 opened
+[INFO] stream echo/2 closed: both directions closed (4 bytes in, 4 bytes out, 0.1s)
+[INFO] link closed

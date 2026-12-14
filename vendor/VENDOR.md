@@ -4,7 +4,7 @@
 - Commit: `ee2068a` (`feat: add opt-in link-request stamping`)
 - Version: `0.2.0`
 - License: GPL-3.0-or-later
-- Local path: `app/rns_portfwd/`
+- Local path: `python/rns_portfwd/`
 - Upstream path: `src/rns_portfwd/`
 - Patches: **none**
 
@@ -17,9 +17,10 @@ link_manager.py  logging.py  mux.py  protocol.py  registry.py  server.py
 streams.py
 ```
 
-`app/rns_portfwd/` is copied verbatim. The app only imports it; it never
+`python/rns_portfwd/` is copied verbatim. The app only imports it; it never
 modifies it. The mobile orchestration (shared-instance preflight, state
-machine, listeners, profiles, UI) lives in `app/portfwd_android/`.
+machine, listeners, profiles, UI bridge) lives in `python/portfwd_android/`;
+the native Android shell lives in `app/`.
 
 This snapshot adds two client-facing access controls on top of UDP tunneling
 (`datagrams.py`, `MSG_DGRAM`) and passwordless public services
@@ -60,10 +61,10 @@ cd rns-portfwd
 git fetch --tags
 git checkout <commit>
 cd ../rns-portfwd-android
-rm -rf app/rns_portfwd
-cp -a ../rns-portfwd/src/rns_portfwd app/
-find app/rns_portfwd -name __pycache__ -type d -prune -exec rm -rf {} +
-diff -r -x __pycache__ ../rns-portfwd/src/rns_portfwd app/rns_portfwd
+rm -rf python/rns_portfwd
+cp -a ../rns-portfwd/src/rns_portfwd python/
+find python/rns_portfwd -name __pycache__ -type d -prune -exec rm -rf {} +
+diff -r -x __pycache__ ../rns-portfwd/src/rns_portfwd python/rns_portfwd
 ```
 
 Then update the commit above, run `python3 -m pytest -q`, and rebuild the APK.

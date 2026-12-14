@@ -1,0 +1,33 @@
+aapt2 manifest excerpt:
+    A: package="io.areche.portfwd" (Raw: "io.areche.portfwd")
+        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=24
+        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=33
+      E: uses-permission (line=11)
+      E: uses-permission (line=12)
+      E: uses-permission (line=13)
+      E: uses-permission (line=14)
+      E: uses-permission (line=20)
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="io.areche.portfwd.service.PortfwdService" (Raw: "io.areche.portfwd.service.PortfwdService")
+            A: http://schemas.android.com/apk/res/android:foregroundServiceType(0x01010599)=0x00000001
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="io.areche.portfwd.service.StopReceiver" (Raw: "io.areche.portfwd.service.StopReceiver")
+
+APK python payload:
+Archive:  bin/portfwd-1.0.0-arm64-v8a-debug.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+       56  1981-01-01 01:01   META-INF/com/android/build/gradle/app-metadata.properties
+ 41553732  1981-01-01 01:01   classes.dex
+     1228  1981-01-01 01:01   classes5.dex
+ 16050988  1981-01-01 01:01   classes6.dex
+  4619588  1981-01-01 01:01   classes7.dex
+    10096  1981-01-01 01:01   lib/arm64-v8a/libandroidx.graphics.path.so
+   153312  1981-01-01 01:01   lib/arm64-v8a/libchaquopy_java.so
+     3784  1981-01-01 01:01   lib/arm64-v8a/libcrypto_chaquopy.so
+  3721048  1981-01-01 01:01   lib/arm64-v8a/libcrypto_python.so
+  5389896  1981-01-01 01:01   lib/arm64-v8a/libpython3.11.so
+     3784  1981-01-01 01:01   lib/arm64-v8a/libsqlite3_chaquopy.so
+   886520  1981-01-01 01:01   lib/arm64-v8a/libsqlite3_python.so
+     3768  1981-01-01 01:01   lib/arm64-v8a/libssl_chaquopy.so
+   623736  1981-01-01 01:01   lib/arm64-v8a/libssl_python.so
+    68221  1981-01-01 01:01   

@@ -1,108 +1,74 @@
-"""The APK build must find a complete, well-formed set of icon assets.
-
-`buildozer.spec` names four files outside `source.dir`; python-for-android
-copies them into `res/` as-is (the presplash is even renamed to `.jpg`), so a
-missing file, a wrong size or a PNG where a JPEG is needed only shows up as a
-broken launcher icon or a black loading screen on the device.
+"""The Android APK must ship a complete, well-formed set of launcher icons,
+adaptive icon descriptors and splash artwork generated from the logo source.
 """
 
-import configparser
 import os
-import struct
+import xml.etree.ElementTree as ET
 
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SPEC = os.path.join(ROOT, "buildozer.spec")
+RES = os.path.join(ROOT, "app", "src", "main", "res")
+ANDROID = "{http://schemas.android.com/apk/res/android}"
 
-KEYS = (
-    "icon.filename",
-    "icon.adaptive_foreground.filename",
-    "icon.adaptive_background.filename",
-    "presplash.filename",
-)
-
-
-def _spec():
-    parser = configparser.ConfigParser(allow_no_value=True)
-    parser.read(SPEC)
-    return parser
+LEGACY = {
+    "mdpi": 48,
+    "hdpi": 72,
+    "xhdpi": 96,
+    "xxhdpi": 144,
+    "xxxhdpi": 192,
+}
 
 
-def test_spec_declares_every_asset():
-    spec = _spec()
-    for key in KEYS:
-        value = spec.get("app", key)
-        assert value, f"buildozer.spec is missing {key}"
-        path = os.path.join(ROOT, value)
-        assert os.path.isfile(path), f"{key} points at a missing file: {value}"
-
-
-def test_splash_background_matches_the_artwork():
-    # The presplash is drawn with FIT_CENTER, so the bands around it come from
-    # this colour; the artwork's own margin is pure white.
-    assert _spec().get("app", "android.presplash_color") == "#FFFFFF"
-
-
-def test_presplash_is_a_real_jpeg():
-    # python-for-android copies it to drawable/presplash.jpg; a PNG renamed to
-    # .jpg only fails at runtime, on the device.
-    with open(os.path.join(ROOT, _spec().get("app", "presplash.filename")), "rb") as handle:
-        head = handle.read(4)
-    assert head == b"\xff\xd8\xff\xe0" or head[:3] == b"\xff\xd8\xff", head
-
-
-def test_icons_are_square_and_correctly_sized():
+def test_legacy_and_adaptive_icons_exist():
     image = pytest.importorskip("PIL.Image")
-    spec = _spec()
-    expected = {
-        "icon.filename": (512, 512),
-        "icon.adaptive_foreground.filename": (432, 432),
-        "icon.adaptive_background.filename": (432, 432),
-    }
-    for key, size in expected.items():
-        path = os.path.join(ROOT, spec.get("app", key))
-        with image.open(path) as opened:
-            assert opened.size == size, key
+    for density, size in LEGACY.items():
+        for name in ("ic_launcher.png", "ic_launcher_round.png"):
+            path = os.path.join(RES, f"mipmap-{density}", name)
+            assert os.path.isfile(path), path
+            with image.open(path) as opened:
+                assert opened.size == (size, size), path
+    foreground = os.path.join(RES, "drawable-nodpi", "ic_launcher_foreground.png")
+    with image.open(foreground) as opened:
+        assert opened.size == (432, 432)
+        assert opened.mode == "RGBA"
+    for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        path = os.path.join(RES, "mipmap-anydpi-v26", name)
+        assert os.path.isfile(path), path
+        root = ET.parse(path).getroot()
+        assert root.tag == "adaptive-icon"
+        background = root.find("background")
+        foreground_node = root.find("foreground")
+        assert background is not None and foreground_node is not None
+        assert background.get(f"{ANDROID}drawable") == "@color/ic_launcher_background"
+        assert foreground_node.get(f"{ANDROID}drawable") == "@drawable/ic_launcher_foreground"
 
 
-def test_presplash_keeps_the_logo_small_and_centred():
+def test_splash_artwork_and_theme_are_wired():
     image = pytest.importorskip("PIL.Image")
-    path = os.path.join(ROOT, _spec().get("app", "presplash.filename"))
-    with image.open(path) as opened:
-        splash = opened.convert("RGB")
-    # FIT_CENTER scales the image to fit the screen, so the logo's share of the
-    # width comes from the image itself: a 16:9 canvas keeps it under the
-    # screen width and leaves white bands the presplash colour matches.
-    assert splash.size == (1080, 1920)
-    width, height = splash.size
-    for point in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
-        assert splash.getpixel(point) == (255, 255, 255)
-
-
-def test_adaptive_foreground_has_transparent_corners():
-    image = pytest.importorskip("PIL.Image")
-    path = os.path.join(ROOT, _spec().get("app", "icon.adaptive_foreground.filename"))
-    with image.open(path) as opened:
-        foreground = opened.convert("RGBA")
-    width, height = foreground.size
-    # The plate is a circle, so the corners must not paint over the background
-    # layer; the centre carries the artwork.
-    assert foreground.getpixel((1, 1))[3] == 0
-    assert foreground.getpixel((width - 2, height - 2))[3] == 0
-    assert foreground.getpixel((width // 2, height // 2))[3] == 255
-
-
-def test_legacy_icon_is_opaque():
-    image = pytest.importorskip("PIL.Image")
-    path = os.path.join(ROOT, _spec().get("app", "icon.filename"))
-    with image.open(path) as opened:
+    logo = os.path.join(RES, "drawable-nodpi", "splash_logo.png")
+    assert os.path.isfile(logo)
+    with image.open(logo) as opened:
+        assert opened.size == (512, 512)
         assert opened.mode == "RGB"
-        assert opened.convert("RGB").getpixel((1, 1)) == (255, 255, 255)
+        assert opened.getpixel((0, 0)) == (0, 0, 0)
+        assert opened.getpixel((511, 0)) == (0, 0, 0)
+        assert opened.getpixel((256, 256)) != (0, 0, 0)
+    themes = ET.parse(os.path.join(RES, "values", "themes.xml")).getroot()
+    styles = {style.get("name"): style for style in themes.findall("style")}
+    splash = styles["Theme.Portfwd.Splash"]
+    values = {item.get("name"): item.text for item in splash.findall("item")}
+    assert values["windowSplashScreenBackground"] == "@android:color/black"
+    assert values["windowSplashScreenAnimatedIcon"] == "@drawable/splash_logo"
+    assert values["postSplashScreenTheme"] == "@style/Theme.Portfwd"
 
 
-def test_jpeg_header_is_not_accidentally_a_png():
-    # Cheap guard against regenerating the assets with the wrong Pillow format.
-    path = os.path.join(ROOT, _spec().get("app", "presplash.filename"))
-    with open(path, "rb") as handle:
-        assert struct.unpack(">H", handle.read(2))[0] == 0xFFD8
+def test_adaptive_background_colour_matches_artwork():
+    colors = ET.parse(os.path.join(RES, "values", "colors.xml")).getroot()
+    values = {item.get("name"): item.text for item in colors.findall("color")}
+    assert values["ic_launcher_background"].upper() == "#E7F4EC"
+
+
+def test_no_kivy_presplash_remains():
+    assert not os.path.exists(os.path.join(ROOT, "assets", "icon", "presplash.jpg"))
+    assert not os.path.exists(os.path.join(ROOT, "buildozer.spec"))

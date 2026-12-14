@@ -9,3 +9,7 @@ __pycache__/
 .kivy/
 *.egg-info/
 .opencode/
+.gradle/
+build/
+app/build/
+local.properties
